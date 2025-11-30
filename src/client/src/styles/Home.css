@@ -1,0 +1,18 @@
+.home-page-netflix {
+  background-color: var(--bg-color);
+  min-height: 100vh;
+  padding-bottom: 4rem;
+}
+
+.rows-container {
+  position: relative;
+  z-index: 20;
+  margin-top: -50px; /* Pull up to overlap hero */
+  background: linear-gradient(to bottom, transparent, var(--bg-color) 100px);
+}
+
+/* Override global container for full width feel */
+.home-page-netflix .container {
+  max-width: 100%;
+  padding: 0;
+}
