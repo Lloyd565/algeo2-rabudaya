@@ -1,6 +1,8 @@
 package main
 
 import (
+	"encoding/gob"
+	"encoding/json"
 	"fmt"
 	"image"
 	_ "image/jpeg"
@@ -181,7 +183,7 @@ func LoadImageDataset(dirPath string) ([]*mat.VecDense, []string, int, int, erro
 			continue
 		}
 		ext := filepath.Ext(file.Name())
-		if ext != ".jpg" {
+		if ext != ".jpg" && ext != ".jpeg" && ext != ".png" && ext != ".bmp" && ext != ".gif" {
 			continue
 		}
 		filePath := filepath.Join(dirPath, file.Name())
@@ -277,4 +279,151 @@ func (pca *PCAResult) PrintPCAResult() {
 	fmt.Println()
 	rows, cols := pca.Uk.Dims()
 	fmt.Printf("U_k dimensions: %d x %d\n", rows, cols)
+}
+
+// TAMBAHAN BUAT PREPROCESSING
+type PCAData struct {
+	FileMapping      []string    `json:"file_mapping"`
+	SingularVals     []float64   `json:"singular_vals"`
+	K                int         `json:"k"`
+	Height           int         `json:"height"`
+	Width            int         `json:"width"`
+	UkData           [][]float64 `json:"uk_data"`
+	MeanData         []float64   `json:"mean_data"`
+	CoefficientsData [][]float64 `json:"coefficients_data"`
+}
+
+func SavePCAResult(result *PCAResult, fileMapping []string, filename string) error {
+	pcaData := PCAData{
+		FileMapping:  make([]string, len(fileMapping)),
+		SingularVals: result.SingularVals,
+		K:            result.K,
+		Height:       result.Height,
+		Width:        result.Width,
+	}
+	for i, filePath := range fileMapping {
+		pcaData.FileMapping[i] = filepath.Base(filePath)
+	}
+	rows, cols := result.Uk.Dims()
+	pcaData.UkData = make([][]float64, rows)
+	for i := 0; i < rows; i++ {
+		pcaData.UkData[i] = make([]float64, cols)
+		for j := 0; j < cols; j++ {
+			pcaData.UkData[i][j] = result.Uk.At(i, j)
+		}
+	}
+	pcaData.MeanData = make([]float64, result.Mean.Len())
+	for i := 0; i < result.Mean.Len(); i++ {
+		pcaData.MeanData[i] = result.Mean.AtVec(i)
+	}
+	pcaData.CoefficientsData = make([][]float64, len(result.Coefficients))
+	for i, coeff := range result.Coefficients {
+		pcaData.CoefficientsData[i] = make([]float64, coeff.Len())
+		for j := 0; j < coeff.Len(); j++ {
+			pcaData.CoefficientsData[i][j] = coeff.AtVec(j)
+		}
+	}
+
+	jsonData, err := json.MarshalIndent(pcaData, "", "  ")
+	if err != nil {
+		return fmt.Errorf("error marshaling JSON: %v", err)
+	}
+	jsonFile := filename + ".json"
+	err = ioutil.WriteFile(jsonFile, jsonData, 0644)
+	if err != nil {
+		return fmt.Errorf("error writing JSON file: %v", err)
+	}
+	// Coba optimalisasi
+	binaryFile := filename + ".gob"
+	file, err := os.Create(binaryFile)
+	if err != nil {
+		return fmt.Errorf("error creating binary file: %v", err)
+	}
+	defer file.Close()
+	encoder := gob.NewEncoder(file)
+	err = encoder.Encode(pcaData)
+	if err != nil {
+		return fmt.Errorf("error encoding binary data: %v", err)
+	}
+	fmt.Printf("  → Disimpan ke: %s (JSON)\n", jsonFile)
+	fmt.Printf("  → Disimpan ke: %s (Binary)\n", binaryFile)
+
+	return nil
+}
+
+func LoadPCAResult(binaryFile string) (*PCAResult, []string, error) {
+	file, err := os.Open(binaryFile)
+	if err != nil {
+		return nil, nil, fmt.Errorf("error opening file: %v", err)
+	}
+	defer file.Close()
+	var pcaData PCAData
+	decoder := gob.NewDecoder(file)
+	err = decoder.Decode(&pcaData)
+	if err != nil {
+		return nil, nil, fmt.Errorf("error decoding data: %v", err)
+	}
+	rows := len(pcaData.UkData)
+	k := pcaData.K
+	ukData := make([]float64, 0, rows*k)
+	for i := 0; i < rows; i++ {
+		ukData = append(ukData, pcaData.UkData[i]...)
+	}
+	Uk := mat.NewDense(rows, k, ukData)
+	Mean := mat.NewVecDense(len(pcaData.MeanData), pcaData.MeanData)
+	coefficients := make([]*mat.VecDense, len(pcaData.CoefficientsData))
+	for i, coeffData := range pcaData.CoefficientsData {
+		coefficients[i] = mat.NewVecDense(len(coeffData), coeffData)
+	}
+	pcaResult := &PCAResult{
+		Uk:           Uk,
+		Mean:         Mean,
+		SingularVals: pcaData.SingularVals,
+		K:            k,
+		Height:       pcaData.Height,
+		Width:        pcaData.Width,
+		FileMapping:  pcaData.FileMapping,
+		Coefficients: coefficients,
+	}
+	return pcaResult, pcaData.FileMapping, nil
+}
+
+// Buat yang di pca_main.go
+func ProcessImageDataset(dirPath string, k int, outputFile string) error {
+	fmt.Println("=== Processing Image Dataset with PCA ===")
+	fmt.Println()
+	fmt.Printf("Loading images from: %s\n", dirPath)
+	vectors, filePaths, height, width, err := LoadImageDataset(dirPath)
+	if err != nil {
+		return fmt.Errorf("error loading dataset: %v", err)
+	}
+	fmt.Printf("✓ Loaded %d images (%d x %d pixels each)\n", len(vectors), height, width)
+	fmt.Println()
+	if k <= 0 {
+		k = int(math.Min(100.0, math.Min(float64(height*width), float64(len(vectors)))))
+	}
+	if k > len(vectors) {
+		k = len(vectors)
+	}
+	fmt.Printf("Using k = %d principal components\n", k)
+	fmt.Println()
+	fmt.Println("Performing PCA (SVD calculation)...")
+	pcaResult, err := ProcPCA(vectors, k, height, width)
+	if err != nil {
+		return fmt.Errorf("error performing PCA: %v", err)
+	}
+	fmt.Printf("✓ PCA completed (k=%d)\n", k)
+	fmt.Println()
+	fmt.Println("=== PCA Results ===")
+	pcaResult.PrintPCAResult()
+	fmt.Println()
+	fmt.Println("=== Saving PCA Results ===")
+	err = SavePCAResult(pcaResult, filePaths, outputFile)
+	if err != nil {
+		return fmt.Errorf("error saving results: %v", err)
+	}
+	fmt.Println("✓ PCA results saved successfully!")
+	fmt.Println()
+	fmt.Println("=== Processing Complete ===")
+	return nil
 }
