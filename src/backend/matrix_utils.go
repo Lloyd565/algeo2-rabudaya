@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"math"
+
 	"gonum.org/v1/gonum/mat"
 )
 
@@ -33,7 +34,6 @@ func DenseToMatrix(d *mat.Dense) Matrix {
 	return result
 }
 
-// Mengembalikan eigenvalue dominan dan eigenvector yang sesuai
 func PowerIteration(A *mat.Dense, maxIter int, tolerance float64) (float64, *mat.VecDense) {
 	rows, cols := A.Dims()
 	if rows != cols {
@@ -43,6 +43,11 @@ func PowerIteration(A *mat.Dense, maxIter int, tolerance float64) (float64, *mat
 	v := mat.NewVecDense(rows, nil)
 	for i := 0; i < rows; i++ {
 		v.SetVec(i, 1.0/float64(rows))
+	}
+	// Normalisasi v awal
+	vNorm := mat.Norm(v, 2)
+	if vNorm > 1e-12 {
+		v.ScaleVec(1.0/vNorm, v)
 	}
 
 	var lambda float64
@@ -58,10 +63,11 @@ func PowerIteration(A *mat.Dense, maxIter int, tolerance float64) (float64, *mat
 		}
 		Av.ScaleVec(1.0/norm, &Av)
 
-		var numerator, denominator mat.VecDense
-		numerator.MulVec(A, &Av)
-		denominator.MulVec(&Av, &Av)
-		lambda = mat.Dot(&numerator, &Av) / mat.Dot(&denominator, &Av)
+		// Rayleigh quotient: lambda = (v^T A v) / (v^T v) = dot(Av, v) / dot(v, v)
+		// Karena Av sudah dinormalisasi, kita gunakan Av sebagai v baru
+		var AvScaled mat.VecDense
+		AvScaled.MulVec(A, &Av)
+		lambda = mat.Dot(&AvScaled, &Av)
 
 		if math.Abs(lambda-prevLambda) < tolerance {
 			break
@@ -82,46 +88,33 @@ func QRDecomposition(A *mat.Dense) (*mat.Dense, *mat.Dense) {
 	Q.Copy(A)
 
 	for j := 0; j < cols; j++ {
-		colQData := make([]float64, rows)
+		v := make([]float64, rows)
 		for i := 0; i < rows; i++ {
-			colQData[i] = Q.At(i, j)
-		}
-		colQ := mat.NewVecDense(rows, colQData)
-		norm := mat.Norm(colQ, 2)
-
-		if norm > 1e-10 {
-			colQ.ScaleVec(1.0/norm, colQ)
-			for i := 0; i < rows; i++ {
-				Q.Set(i, j, colQ.AtVec(i))
-			}
-			R.Set(j, j, norm)
-		} else {
-			R.Set(j, j, 0)
+			v[i] = Q.At(i, j)
 		}
 
-		// Orthogonalisasi
-		for k := j + 1; k < cols; k++ {
-			// Extract columns
-			colKData := make([]float64, rows)
-			colJData := make([]float64, rows)
-			for i := 0; i < rows; i++ {
-				colKData[i] = Q.At(i, k)
-				colJData[i] = Q.At(i, j)
+		for i := 0; i < j; i++ {
+			qi := Q.ColView(i)
+			ri := mat.Dot(qi, mat.NewVecDense(rows, v))
+			R.Set(i, j, ri)
+
+			var scaled mat.VecDense
+			scaled.ScaleVec(ri, qi)
+
+			for r := 0; r < rows; r++ {
+				v[r] -= scaled.AtVec(r)
 			}
-			colK := mat.NewVecDense(rows, colKData)
-			colJ := mat.NewVecDense(rows, colJData)
+		}
 
-			dot := mat.Dot(colK, colJ)
-			R.Set(j, k, dot)
+		norm := 0.0
+		for i := 0; i < rows; i++ {
+			norm += v[i] * v[i]
+		}
+		norm = math.Sqrt(norm)
 
-			// colK = colK - dot * colJ
-			var temp mat.VecDense
-			temp.ScaleVec(dot, colJ)
-			colK.SubVec(colK, &temp)
-
-			for i := 0; i < rows; i++ {
-				Q.Set(i, k, colK.AtVec(i))
-			}
+		R.Set(j, j, norm)
+		for i := 0; i < rows; i++ {
+			Q.Set(i, j, v[i]/norm)
 		}
 	}
 
@@ -140,7 +133,6 @@ func QRAlgorithm(A *mat.Dense, maxIter int, tolerance float64) []float64 {
 	for iter := 0; iter < maxIter; iter++ {
 		Q, R := QRDecomposition(Ak)
 		Ak.Mul(R, Q)
-
 		converged := true
 		for i := 0; i < rows-1; i++ {
 			if math.Abs(Ak.At(i+1, i)) > tolerance {
@@ -204,83 +196,84 @@ func ComputeEigenvectors(A *mat.Dense, eigenvalues []float64, tolerance float64)
 func SVD(A *mat.Dense) (*mat.Dense, []float64, *mat.Dense) {
 	rows, cols := A.Dims()
 
-	// A^T*A
-	var ATA mat.Dense
-	ATA.Mul(A.T(), A)
+	// B = A^T * A (n x n), simetris
+	var B mat.Dense
+	B.Mul(A.T(), A)
 
-	eigenvalues := QRAlgorithm(&ATA, 1000, 1e-10)
-
-	singularValues := make([]float64, 0, len(eigenvalues))
-	for _, ev := range eigenvalues {
-		if ev > 1e-10 {
-			singularValues = append(singularValues, math.Sqrt(ev))
-		}
-	}
-
-	for i := 0; i < len(singularValues)-1; i++ {
-		for j := i + 1; j < len(singularValues); j++ {
-			if singularValues[i] < singularValues[j] {
-				singularValues[i], singularValues[j] = singularValues[j], singularValues[i]
-			}
-		}
-	}
-
-	k := len(singularValues)
-	if k > cols {
-		k = cols
-	}
-	if k > rows {
+	// k = min(m, n)
+	k := cols
+	if rows < cols {
 		k = rows
 	}
 
+	// Matrix untuk menampung V (right singular vectors) dan singular values
 	V := mat.NewDense(cols, k, nil)
+	singularValues := make([]float64, k)
+
+	// Salin B ke Bt untuk keperluan deflation
+	var Bt mat.Dense
+	Bt.CloneFrom(&B)
+
 	for i := 0; i < k; i++ {
-		lambda := singularValues[i] * singularValues[i]
-		ATAI := mat.NewDense(cols, cols, nil)
-		ATAI.Copy(&ATA)
-		for j := 0; j < cols; j++ {
-			ATAI.Set(j, j, ATAI.At(j, j)-lambda)
-		}
+		// Cari eigenvalue dan eigenvector dominan dari Bt
+		lambda, v := PowerIteration(&Bt, 1000, 1e-10)
 
-		v := mat.NewVecDense(cols, nil)
-		for j := 0; j < cols; j++ {
-			v.SetVec(j, 1.0)
-		}
-		v.ScaleVec(1.0/mat.Norm(v, 2), v)
-
-		for iter := 0; iter < 200; iter++ {
-			var Av mat.VecDense
-			Av.MulVec(ATAI, v)
-			norm := mat.Norm(&Av, 2)
-			if norm < 1e-10 {
-				break
+		if lambda <= 1e-12 {
+			// Tidak ada eigenvalue signifikan lagi
+			for j := i; j < k; j++ {
+				singularValues[j] = 0
 			}
-			alpha := 0.01
-			var temp mat.VecDense
-			temp.ScaleVec(alpha, &Av)
-			v.SubVec(v, &temp)
-			v.ScaleVec(1.0/mat.Norm(v, 2), v)
+			break
 		}
 
-		V.SetCol(i, v.RawVector().Data)
+		sigma := math.Sqrt(lambda)
+		singularValues[i] = sigma
+
+		// Normalisasi v (PowerIteration harusnya sudah norm=1, tapi kita pastikan)
+		vNorm := mat.Norm(v, 2)
+		if vNorm > 1e-12 {
+			v.ScaleVec(1.0/vNorm, v)
+		}
+
+		// Simpan v sebagai kolom ke-i dari V
+		for j := 0; j < cols; j++ {
+			V.Set(j, i, v.AtVec(j))
+		}
+
+		// Deflation: Hapus komponen eigenvector dari Bt
+		// Bt = Bt - lambda * v * v^T
+		var vvT mat.Dense
+		vvT.Outer(1.0, v, v) // vvT = v * v^T
+		vvT.Scale(lambda, &vvT)
+		Bt.Sub(&Bt, &vvT)
 	}
 
 	U := mat.NewDense(rows, k, nil)
 	for i := 0; i < k; i++ {
-		if singularValues[i] > 1e-10 {
-			vColData := make([]float64, cols)
-			for j := 0; j < cols; j++ {
-				vColData[j] = V.At(j, i)
-			}
-			vCol := mat.NewVecDense(cols, vColData)
+		if singularValues[i] <= 1e-12 {
+			continue
+		}
 
-			var uCol mat.VecDense
-			uCol.MulVec(A, vCol)
-			uCol.ScaleVec(1.0/singularValues[i], &uCol)
+		vCol := mat.NewVecDense(cols, nil)
+		for j := 0; j < cols; j++ {
+			vCol.SetVec(j, V.At(j, i))
+		}
 
-			for j := 0; j < rows; j++ {
-				U.Set(j, i, uCol.AtVec(j))
-			}
+		var uCol mat.VecDense
+		uCol.MulVec(A, vCol) // A * v_i
+
+		// u_i = (A * v_i) / sigma_i
+		sigma := singularValues[i]
+		if sigma > 1e-12 {
+			uCol.ScaleVec(1.0/sigma, &uCol)
+		} else {
+			// Jika sigma sangat kecil, set uCol ke nol
+			uCol.ScaleVec(0.0, &uCol)
+		}
+
+		// Simpan uCol sebagai kolom ke-i dari U
+		for r := 0; r < rows; r++ {
+			U.Set(r, i, uCol.AtVec(r))
 		}
 	}
 
@@ -289,7 +282,6 @@ func SVD(A *mat.Dense) (*mat.Dense, []float64, *mat.Dense) {
 
 	return U, singularValues, VT
 }
-
 
 // helper
 func PrintMatrix(name string, m *mat.Dense) {

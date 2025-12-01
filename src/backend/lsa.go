@@ -286,12 +286,14 @@ func PerformLSA(A *mat.Dense, k int) (*LSAResult, error) {
 	if k > len(singularVals) {
 		k = len(singularVals)
 	}
+	
 	U_reduced := mat.NewDense(rows, k, nil)
 	for i := 0; i < rows; i++ {
 		for j := 0; j < k; j++ {
 			U_reduced.Set(i, j, U.At(i, j))
 		}
 	}
+
 	VT_reduced := mat.NewDense(k, cols, nil)
 	for i := 0; i < k; i++ {
 		for j := 0; j < cols; j++ {
@@ -311,7 +313,7 @@ func PerformLSA(A *mat.Dense, k int) (*LSAResult, error) {
 	}
 
 	var D mat.Dense
-	D.Mul(Vk, SigmaK)
+	D.Mul(Vk, SigmaK)  // D = V * Σ (cols x k)
 
 	normalizedD := mat.NewDense(cols, k, nil)
 	for i := 0; i < cols; i++ {
