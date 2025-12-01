@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"regexp"
+	"sort"
 	"strings"
 	"unicode"
 
@@ -112,13 +113,8 @@ func BuildTermDocumentMatrix(documents []string) (*TermDocumentMatrix, error) {
 	for term := range termSet {
 		terms = append(terms, term)
 	}
-	for i := 0; i < len(terms)-1; i++ {
-		for j := i + 1; j < len(terms); j++ {
-			if terms[i] > terms[j] {
-				terms[i], terms[j] = terms[j], terms[i]
-			}
-		}
-	}
+
+	sort.Strings(terms)
 
 	termIndex := make(map[string]int)
 	for i, term := range terms {
