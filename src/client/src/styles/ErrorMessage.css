@@ -1,0 +1,26 @@
+.error-container {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  background-color: #fee2e2; /* Red-100 */
+  border: 1px solid #fecaca; /* Red-200 */
+  border-radius: 0.5rem;
+  color: #b91c1c; /* Red-700 */
+  margin: 1rem 0;
+}
+
+[data-theme='dark'] .error-container {
+  background-color: #450a0a; /* Red-950 */
+  border-color: #7f1d1d; /* Red-900 */
+  color: #fca5a5; /* Red-300 */
+}
+
+.error-icon {
+  flex-shrink: 0;
+}
+
+.error-text {
+  margin: 0;
+  font-weight: 500;
+}

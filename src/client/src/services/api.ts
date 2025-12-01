@@ -1,0 +1,48 @@
+import axios from 'axios';
+import type { Book, BookDetailResponse, PaginatedResponse, SearchResponse } from '../types';
+
+const API_URL = 'http://localhost:8080/api';
+
+const api = axios.create({
+  baseURL: API_URL,
+});
+
+export const getBooks = async (page: number = 1, limit: number = 20): Promise<PaginatedResponse<Book>> => {
+  const response = await api.get(`/books?page=${page}&page_size=${limit}`);
+  return response.data;
+};
+
+export const getBookDetail = async (id: string): Promise<BookDetailResponse> => {
+  const response = await api.get(`/books/${id}`);
+  return response.data;
+};
+
+export const searchByTitle = async (query: string): Promise<SearchResponse<Book>> => {
+  const response = await api.get(`/search/title?q=${query}`);
+  return response.data;
+};
+
+export const searchByImage = async (image: File, threshold: number): Promise<SearchResponse<Book>> => {
+  const formData = new FormData();
+  formData.append('image', image);
+  formData.append('threshold', threshold.toString());
+
+  const response = await api.post('/search/image', formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  });
+  return response.data;
+};
+
+export const searchByDocument = async (document: File): Promise<SearchResponse<Book>> => {
+  const formData = new FormData();
+  formData.append('document', document);
+
+  const response = await api.post('/search/document', formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  });
+  return response.data;
+};
