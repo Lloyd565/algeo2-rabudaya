@@ -3,6 +3,8 @@ module eigen-pustaka
 go 1.25.4
 
 require (
+	// module/path v1.2.3 // indirect
+	github.com/IRK-23/algeo2-rabudaya/src/backend v0.0.0 // indirect
 	github.com/bytedance/gopkg v0.1.3 // indirect
 	github.com/bytedance/sonic v1.14.2 // indirect
 	github.com/bytedance/sonic/loader v0.4.0 // indirect
@@ -36,5 +38,8 @@ require (
 	golang.org/x/sys v0.38.0 // indirect
 	golang.org/x/text v0.31.0 // indirect
 	golang.org/x/tools v0.39.0 // indirect
+	gonum.org/v1/gonum v0.16.0 // indirect
 	google.golang.org/protobuf v1.36.10 // indirect
 )
+
+replace github.com/IRK-23/algeo2-rabudaya/src/backend => ../backend

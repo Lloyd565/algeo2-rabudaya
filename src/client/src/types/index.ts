@@ -22,3 +22,9 @@ export interface BookDetailResponse {
   book: Book;
   recommendations: Book[];
 }
+
+export interface PCAMatch {
+  filename: string;
+  image_url: string;
+  distance: number;
+}
