@@ -1,4 +1,4 @@
-package main
+package pca
 
 import (
 	"encoding/gob"
