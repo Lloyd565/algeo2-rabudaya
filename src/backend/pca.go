@@ -412,7 +412,7 @@ func ProcessImageDataset(dirPath string, k int, outputFile string) error {
 	if err != nil {
 		return fmt.Errorf("error performing PCA: %v", err)
 	}
-	fmt.Printf("✓ PCA completed (k=%d)\n", k)
+	fmt.Printf("PCA completed (k=%d)\n", k)
 	fmt.Println()
 	fmt.Println("=== PCA Results ===")
 	pcaResult.PrintPCAResult()
@@ -422,7 +422,7 @@ func ProcessImageDataset(dirPath string, k int, outputFile string) error {
 	if err != nil {
 		return fmt.Errorf("error saving results: %v", err)
 	}
-	fmt.Println("✓ PCA results saved successfully!")
+	fmt.Println("PCA results saved successfully!")
 	fmt.Println()
 	fmt.Println("=== Processing Complete ===")
 	return nil

@@ -5,7 +5,8 @@ import (
 	"os"
 )
 
-// go run .\matrix_utils.go .\pca.go .\pca_main.go process ..\..\data\covers\ <k> .\
+// go run .\matrix_utils.go .\pca.go .\pca_main.go process ..\..\data\covers\ <k> hasil
+// go run .\matrix_utils.go .\pca.go .\pca_main.go query .\pca50.gob ..\..\data\covers\100.jpg 3
 
 func main() {
 	if len(os.Args) < 2 {
