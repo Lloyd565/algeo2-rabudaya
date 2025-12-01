@@ -1,0 +1,70 @@
+.book-card {
+  display: flex;
+  flex-direction: column;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  transition: all 0.2s ease;
+  height: 100%;
+  position: relative;
+  padding: 8px;
+  text-decoration: none;
+}
+
+.book-card:hover {
+  background: var(--card-bg);
+  border-color: var(--border-color);
+  transform: translateY(-2px);
+}
+
+.book-card-image {
+  aspect-ratio: 2/3;
+  overflow: hidden;
+  position: relative;
+  border-radius: var(--radius-sm);
+  background: #1a1a1a;
+  box-shadow: var(--shadow-sm);
+}
+
+.book-card-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity 0.2s;
+}
+
+.book-card:hover .book-card-image img {
+  opacity: 0.9;
+}
+
+.book-card-content {
+  padding: 12px 4px 4px 4px;
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+
+.book-card-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin: 0 0 4px 0;
+  color: var(--text-color);
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  transition: color 0.2s;
+}
+
+.book-card:hover .book-card-title {
+  color: var(--text-color); /* No color change, keep it clean */
+}
+
+.book-card-author {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin: 0;
+  font-weight: 400;
+}
