@@ -16,14 +16,6 @@ import (
 
 // Stopwords
 var stopwords = map[string]bool{
-	// Indonesia
-	"yang": true, "di": true, "dan": true, "atau": true, "dari": true, "pada": true, "dengan": true, "untuk": true, "adalah": true, "ini": true,
-	"itu": true, "akan": true, "telah": true, "sudah": true, "juga": true, "dalam": true, "ke": true, "oleh": true, "sebagai": true, "bahwa": true,
-	"jika": true, "karena": true, "maka": true, "namun": true, "tetapi": true, "serta": true, "sehingga": true, "agar": true,
-	"merupakan": true, "dapat": true, "bisa": true, "harus": true, "perlu": true, "sedang": true,
-	"belum": true, "tidak": true, "bukan": true, "tanpa": true, "antara": true, "diantara": true,
-	"seperti": true, "sama": true, "lebih": true, "paling": true, "sangat": true, "amat": true, "terlalu": true,
-	// Inggris
 	"a": true, "an": true, "the": true, "is": true, "are": true, "was": true, "were": true, "be": true, "been": true, "being": true,
 	"have": true, "has": true, "had": true, "do": true, "does": true, "did": true, "will": true, "would": true, "shall": true, "should": true,
 	"may": true, "might": true, "must": true, "can": true, "could": true, "this": true, "that": true, "these": true, "those": true,
@@ -90,10 +82,10 @@ func ProcessDocument(text string) []string {
 // matrix term-document
 
 type TermDocumentMatrix struct {
-	Matrix    *mat.Dense // Matriks term-document
-	Terms     []string   // term
-	Documents []string   // dokumen
-	TermIndex map[string]int
+	Matrix    *mat.Dense     // Matriks term-document
+	Terms     []string       // term
+	Documents []string       // dokumen
+	TermIndex map[string]int 
 }
 
 func BuildTermDocumentMatrix(documents []string) (*TermDocumentMatrix, error) {
@@ -283,7 +275,7 @@ func PerformLSA(A *mat.Dense, k int) (*LSAResult, error) {
 	if k > len(singularVals) {
 		k = len(singularVals)
 	}
-
+	
 	U_reduced := mat.NewDense(rows, k, nil)
 	for i := 0; i < rows; i++ {
 		for j := 0; j < k; j++ {
@@ -310,7 +302,7 @@ func PerformLSA(A *mat.Dense, k int) (*LSAResult, error) {
 	}
 
 	var D mat.Dense
-	D.Mul(Vk, SigmaK) // D = V * Σ (cols x k)
+	D.Mul(Vk, SigmaK)  // D = V * Σ (cols x k)
 
 	normalizedD := mat.NewDense(cols, k, nil)
 	for i := 0; i < cols; i++ {

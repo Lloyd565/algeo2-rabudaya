@@ -18,7 +18,7 @@ func main() {
 	// Parse command line arguments
 	dataPath := flag.String("data", "../../data", "Path ke folder data")
 	preprocessedPath := flag.String("preprocessed", "../../data/preprocessed_lsa.json", "Path ke file hasil preprocessing")
-	k := flag.Int("k", 50, "Jumlah dimensi untuk LSA (k)")
+	k := flag.Int("k", 100, "Jumlah dimensi untuk LSA (k)")
 	bookID := flag.String("book-id", "", "ID buku untuk mencari rekomendasi (contoh: '38427')")
 	bookIndex := flag.Int("book-index", -1, "Index buku untuk mencari rekomendasi (dimulai dari 0)")
 	topK := flag.Int("top", 10, "Jumlah rekomendasi teratas yang ingin ditampilkan")
