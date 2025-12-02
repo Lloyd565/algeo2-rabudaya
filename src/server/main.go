@@ -10,7 +10,9 @@ import (
 	"sort"
 	"strconv"
 
-	backend "github.com/IRK-23/algeo2-rabudaya/src/backend/pca"
+	// "eigen-pustaka/lsa"
+	"eigen-pustaka/pca"
+
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 )
@@ -43,7 +45,7 @@ var (
 	defaultK       = 50
 	defaultTopK    = 20
 	Books          []Book
-	cachedPCA      *backend.PCAResult
+	cachedPCA      *pca.PCAResult
 	cachedMapping  []string
 	defaultDataURL = "/api/data/covers"
 )
@@ -73,10 +75,10 @@ func initializePCA() error {
 	if err := os.MkdirAll(filepath.Dir(defaultPCAOut), 0o755); err != nil {
 		return fmt.Errorf("creating PCA cache folder: %w", err)
 	}
-	if err := backend.ProcessImageDataset(defaultImgDir, defaultK, defaultPCAOut); err != nil {
+	if err := pca.ProcessImageDataset(defaultImgDir, defaultK, defaultPCAOut); err != nil {
 		return fmt.Errorf("processing PCA dataset: %w", err)
 	}
-	result, mapping, err := backend.LoadPCAResult(defaultPCAOut + ".gob")
+	result, mapping, err := pca.LoadPCAResult(defaultPCAOut + ".gob")
 	if err != nil {
 		return fmt.Errorf("loading PCA result: %w", err)
 	}

@@ -1,6 +1,7 @@
-package main
+package lsa
 
 import (
+	"eigen-pustaka/utils"
 	"fmt"
 	"math"
 	"regexp"
@@ -89,10 +90,10 @@ func ProcessDocument(text string) []string {
 // matrix term-document
 
 type TermDocumentMatrix struct {
-	Matrix    *mat.Dense     // Matriks term-document
-	Terms     []string       // term
-	Documents []string       // dokumen
-	TermIndex map[string]int 
+	Matrix    *mat.Dense // Matriks term-document
+	Terms     []string   // term
+	Documents []string   // dokumen
+	TermIndex map[string]int
 }
 
 func BuildTermDocumentMatrix(documents []string) (*TermDocumentMatrix, error) {
@@ -277,12 +278,12 @@ func PerformLSA(A *mat.Dense, k int) (*LSAResult, error) {
 		k = int(math.Min(float64(rows), float64(cols)))
 	}
 
-	U, singularVals, VT := SVD(A)
+	U, singularVals, VT := utils.SVD(A)
 
 	if k > len(singularVals) {
 		k = len(singularVals)
 	}
-	
+
 	U_reduced := mat.NewDense(rows, k, nil)
 	for i := 0; i < rows; i++ {
 		for j := 0; j < k; j++ {
@@ -309,7 +310,7 @@ func PerformLSA(A *mat.Dense, k int) (*LSAResult, error) {
 	}
 
 	var D mat.Dense
-	D.Mul(Vk, SigmaK)  // D = V * Σ (cols x k)
+	D.Mul(Vk, SigmaK) // D = V * Σ (cols x k)
 
 	normalizedD := mat.NewDense(cols, k, nil)
 	for i := 0; i < cols; i++ {
