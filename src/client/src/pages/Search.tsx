@@ -26,6 +26,46 @@ const SearchPage: React.FC = () => {
   // Document Search State
   const [selectedDocument, setSelectedDocument] = useState<File | null>(null);
 
+  // Resize image to 200x300
+  const resizeImage = (file: File): Promise<File> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = document.createElement('img');
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = 200;
+          canvas.height = 300;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            reject(new Error('Could not get canvas context'));
+            return;
+          }
+          
+          // Draw image resized to 200x300
+          ctx.drawImage(img, 0, 0, 200, 300);
+          
+          // Convert canvas to blob, then to file
+          canvas.toBlob((blob) => {
+            if (!blob) {
+              reject(new Error('Could not create blob'));
+              return;
+            }
+            const resizedFile = new File([blob], file.name, {
+              type: file.type || 'image/jpeg',
+              lastModified: Date.now(),
+            });
+            resolve(resizedFile);
+          }, file.type || 'image/jpeg', 0.9);
+        };
+        img.onerror = () => reject(new Error('Failed to load image'));
+        img.src = e.target?.result as string;
+      };
+      reader.onerror = () => reject(new Error('Failed to read file'));
+      reader.readAsDataURL(file);
+    });
+  };
+
   const handleTitleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!titleQuery.trim()) return;
@@ -52,7 +92,9 @@ const SearchPage: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await searchSimilarImages(selectedImage, 20);
+      // Resize image to 200x300 before sending
+      const resizedImage = await resizeImage(selectedImage);
+      const response = await searchSimilarImages(resizedImage, 20);
       setPcaResults(response.matches);
       setResults([]);
       setExecutionTime(null);
