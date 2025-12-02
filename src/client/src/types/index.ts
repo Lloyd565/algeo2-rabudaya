@@ -28,3 +28,14 @@ export interface PCAMatch {
   image_url: string;
   distance: number;
 }
+
+export interface LSAMatch {
+  book_id: string;
+  title: string;
+  cover: string;
+  similarity: number;
+}
+
+export interface LSAResponse {
+  matches: LSAMatch[];
+}
