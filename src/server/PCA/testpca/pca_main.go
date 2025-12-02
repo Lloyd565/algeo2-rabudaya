@@ -1,22 +1,23 @@
-package pca
+package main
 
 import (
+	"eigen-pustaka/pca"
 	"fmt"
 	"os"
 )
 
-// go run .\matrix_utils.go .\pca.go .\pca_main.go process ..\..\data\covers\ <k> hasil
-// go run .\matrix_utils.go .\pca.go .\pca_main.go query .\pca50.gob ..\..\data\covers\100.jpg 3
+// go run .\pca_main.go process ..\..\..\..\data\covers\ 50 pca50
+// go run .\pca_main.go query .\pca50.gob <img> <k>
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Println("Usage: go run pca.go pca_main.go <command>")
+		fmt.Println("Usage: go run pca_main.go <command>")
 		fmt.Println("Commands:")
 		fmt.Println("  process <image_dir> <k> <output_file>")
-		fmt.Println("  query <pca_file.gob> <query_image> <top_k>")
+		fmt.Println("  quegry <pca_file.gob> <query_image> <top_k>")
 		fmt.Println()
 		fmt.Println("Example:")
-		fmt.Println("  go run pca.go pca_main.go process ../../data/covers 100 pca_results")
+		fmt.Println("  go run pca.go pca_main.go process ../../../../data/covers 100 pca_results")
 		return
 	}
 	command := os.Args[1]
@@ -24,14 +25,14 @@ func main() {
 	case "process":
 		if len(os.Args) < 5 {
 			fmt.Println("Usage: process <image_dir> <k> <output_file>")
-			fmt.Println("Example: process ../../data/covers 100 pca_results")
+			fmt.Println("Example: process ../../../../data/covers 100 pca_results")
 			return
 		}
 		dirPath := os.Args[2]
 		k := parseInt(os.Args[3])
 		outputFile := os.Args[4]
 
-		err := ProcessImageDataset(dirPath, k, outputFile)
+		err := pca.ProcessImageDataset(dirPath, k, outputFile)
 		if err != nil {
 			fmt.Printf("Error: %v\n", err)
 			os.Exit(1)
@@ -46,7 +47,7 @@ func main() {
 		pcaFile := os.Args[2]
 		queryImage := os.Args[3]
 		topK := parseInt(os.Args[4])
-		pcaResult, fileMapping, err := LoadPCAResult(pcaFile)
+		pcaResult, fileMapping, err := pca.LoadPCAResult(pcaFile)
 		if err != nil {
 			fmt.Printf("Error loading PCA results: %v\n", err)
 			os.Exit(1)

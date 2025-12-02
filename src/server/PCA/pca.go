@@ -1,6 +1,7 @@
 package pca
 
 import (
+	"eigen-pustaka/utils"
 	"encoding/gob"
 	"encoding/json"
 	"fmt"
@@ -112,7 +113,7 @@ func ProcPCA(vectors []*mat.VecDense, k int, height, width int) (*PCAResult, err
 		X.SetCol(i, normalized[i].RawVector().Data)
 	}
 	// 4. SVD
-	U, singularVals, _ := SVD(X)
+	U, singularVals, _ := utils.SVD(X)
 	// 5. Pilih k principal components teratas (kolom-kolom dari U)
 	if k <= 0 {
 		k = int(math.Min(100.0, math.Min(float64(dim), float64(N))))
