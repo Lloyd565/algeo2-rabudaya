@@ -1,0 +1,130 @@
+.book-detail-page {
+  padding-top: 2rem;
+  padding-bottom: 6rem;
+}
+
+.book-detail-header {
+  display: flex;
+  gap: 4rem;
+  margin-bottom: 4rem;
+  animation: slideUp 0.6s ease-out;
+}
+
+.book-cover-container {
+  flex-shrink: 0;
+  width: 300px;
+  position: relative;
+}
+
+.book-detail-cover {
+  width: 100%;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  transform: rotate(-2deg);
+  transition: transform 0.3s;
+}
+
+.book-detail-cover:hover {
+  transform: rotate(0) scale(1.02);
+}
+
+.book-info {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.book-detail-title {
+  font-size: 3.5rem;
+  font-weight: 800;
+  margin: 0 0 1rem 0;
+  background: var(--gradient-text);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  line-height: 1.1;
+}
+
+.book-detail-author {
+  font-size: 1.5rem;
+  color: var(--text-muted);
+  margin: 0 0 2rem 0;
+  font-weight: 500;
+}
+
+.book-synopsis {
+  background: var(--glass-bg);
+  padding: 2rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--glass-border);
+}
+
+.book-synopsis h3 {
+  font-size: 1.25rem;
+  margin-bottom: 1rem;
+  color: var(--primary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.book-synopsis p {
+  line-height: 1.8;
+  color: var(--text-color);
+  font-size: 1.1rem;
+}
+
+.book-content-section {
+  margin-bottom: 4rem;
+  padding: 3rem;
+  background: var(--card-bg);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-md);
+  animation: fadeIn 1s ease-out;
+}
+
+.book-content-section h2 {
+  margin-top: 0;
+  margin-bottom: 2rem;
+  font-size: 2rem;
+  color: var(--text-color);
+  text-align: center;
+}
+
+.book-content {
+  line-height: 2;
+  font-size: 1.1rem;
+  color: var(--text-color);
+  white-space: pre-wrap;
+  max-width: 800px;
+  margin: 0 auto;
+  font-family: 'Georgia', serif;
+}
+
+.recommendations-section h2 {
+  font-size: 2rem;
+  margin-bottom: 2rem;
+  text-align: center;
+  background: var(--gradient-text);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+@media (max-width: 900px) {
+  .book-detail-header {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 2rem;
+  }
+
+  .book-cover-container {
+    width: 250px;
+  }
+  
+  .book-detail-title {
+    font-size: 2.5rem;
+  }
+}
