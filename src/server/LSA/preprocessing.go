@@ -32,6 +32,7 @@ type PreprocessedLSAData struct {
 	// LSA Result
 	K            int       `json:"k"`
 	SingularVals []float64 `json:"singular_vals"`
+	IDF          []float64 `json:"idf"`
 
 	// Matrix data (disimpan sebagai flat array untuk JSON)
 	// Format: [row1col1, row1col2, ..., row1colN, row2col1, ...]
@@ -133,6 +134,7 @@ func PreprocessDataset(documents []DocumentMetadata, texts []string, k int, base
 
 	// 2. Hitung TF-IDF
 	fmt.Println("2. Menghitung TF-IDF...")
+	idf := CalculateIDF(tdm.Matrix)
 	tfidf := tdm.GetTFIDFMatrix()
 	fmt.Printf("   ✓ TF-IDF Matrix: %d terms x %d documents\n", len(tdm.Terms), len(documents))
 
@@ -152,6 +154,7 @@ func PreprocessDataset(documents []DocumentMetadata, texts []string, k int, base
 		TermIndex:    tdm.TermIndex,
 		K:            lsa.K,
 		SingularVals: lsa.SingularVals,
+		IDF:          idf,
 		NumTerms:     len(tdm.Terms),
 		NumDocs:      len(documents),
 	}
@@ -383,4 +386,101 @@ func InitializeLSAModel(dataPath string, preprocessedPath string, k int) (*LSAMo
 	fmt.Printf("Model LSA berhasil dibuat: %d dokumen, %d terms, k=%d\n",
 		len(preprocessed.Documents), preprocessed.NumTerms, preprocessed.K)
 	return model, nil
+}
+
+func (model *LSAModel) FindSimilarDocumentsByContent(text string, topK int) ([]int, []float64, error) {
+	model.mu.RLock()
+	defer model.mu.RUnlock()
+
+	tokens := ProcessDocument(text)
+	
+	q := mat.NewVecDense(model.Data.NumTerms, nil)
+	
+	termCounts := make(map[int]float64)
+	totalTerms := 0.0
+	
+	
+	for _, token := range tokens {
+		if idx, ok := model.Data.TermIndex[token]; ok {
+			termCounts[idx]++
+			totalTerms++
+		}
+	}
+
+	if totalTerms > 0 {
+		for idx, count := range termCounts {
+			tf := count / totalTerms
+			var idfVal float64
+			if idx < len(model.Data.IDF) {
+				idfVal = model.Data.IDF[idx]
+			}
+			q.SetVec(idx, tf*idfVal)
+		}
+	} else {
+		return []int{}, []float64{}, nil 
+	}
+
+	
+	k := model.Data.K
+	projected := mat.NewVecDense(k, nil)
+
+	temp := mat.NewVecDense(k, nil)
+	for j := 0; j < k; j++ {
+		sum := 0.0
+		for i := 0; i < model.Data.NumTerms; i++ {
+			if val := q.AtVec(i); val > 0 {
+				sum += val * model.U.At(i, j)
+			}
+		}
+		temp.SetVec(j, sum)
+	}
+
+	for j := 0; j < k; j++ {
+		sigma := model.Data.SingularVals[j]
+		if sigma > 1e-10 {
+			projected.SetVec(j, temp.AtVec(j) / sigma)
+		} else {
+			projected.SetVec(j, 0)
+		}
+	}
+	
+	_, cols := model.VT.Dims() 
+	similarities := make([]float64, cols)
+	
+	for i := 0; i < cols; i++ {
+		docData := make([]float64, model.Data.K)
+		for j := 0; j < model.Data.K; j++ {
+			docData[j] = model.VT.At(j, i)
+		}
+		docVec := mat.NewVecDense(model.Data.K, docData)
+		similarities[i] = CosineSimilarity(projected, docVec)
+	}
+	indices := make([]int, len(similarities))
+	for i := range indices {
+		indices[i] = i
+	}
+
+	for i := 0; i < len(indices)-1; i++ {
+		for j := i + 1; j < len(indices); j++ {
+			if similarities[indices[i]] < similarities[indices[j]] {
+				indices[i], indices[j] = indices[j], indices[i]
+			}
+		}
+	}
+
+	// Return topK
+	resultIndices := make([]int, 0, topK)
+	resultScores := make([]float64, 0, topK)
+
+	count := 0
+	for _, idx := range indices {
+		resultIndices = append(resultIndices, idx)
+		resultScores = append(resultScores, similarities[idx])
+		count++
+		if count >= topK {
+			break
+		}
+	}
+
+	return resultIndices, resultScores, nil
 }

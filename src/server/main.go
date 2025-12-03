@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"strings"
+	"io"
 
 	"eigen-pustaka/lsa"
 	"eigen-pustaka/pca"
@@ -54,12 +55,13 @@ var (
 	defaultPCAOut  = filepath.Join(DataDir, "pca_cache", "pca_results")
 	defaultLSAOut  = filepath.Join(DataDir, "lsa_cache", "lsa_results.json")
 	defaultK       = 50
-	defaultTopK    = 20
+	defaultTopK    = 5
 	Books          []Book
 	cachedPCA      *pca.PCAResult
 	cachedMapping  []string
 	cachedLSA      *lsa.LSAModel
 	bookIDToIndex  map[string]int // Maps book ID to LSA document index
+	coverToBook    map[string]Book // Maps cover filename to Book
 	defaultDataURL = "http://localhost:8080/api/data/covers"
 )
 
@@ -79,6 +81,7 @@ func main() {
 	r.GET("/api/books", HandleGetBooks)
 	r.GET("/api/books/:id", HandleGetBook)
 	r.GET("/api/search/title", HandleSearchByTitle)
+	r.POST("/api/search/document", HandleSearchByDocument)
 	r.POST("/api/pca", HandleQueryPCA)
 	r.GET("/api/lsa/query", HandleQueryLSAByID)
 	r.POST("/api/lsa/document", HandleQueryLSAByDocument)
@@ -172,13 +175,16 @@ func loadData() {
 	}
 
 	Books = []Book{}
+	coverToBook = make(map[string]Book)
 	for id, entry := range mapper {
-		Books = append(Books, Book{
+		book := Book{
 			ID:    id,
 			Title: entry.Title,
 			Cover: "http://localhost:8080/api/data/" + entry.Cover,
 			Txt:   "http://localhost:8080/api/data/" + entry.Txt,
-		})
+		}
+		Books = append(Books, book)
+		coverToBook[filepath.Base(entry.Cover)] = book
 	}
 
 	// sort books by id
@@ -296,6 +302,7 @@ func HandleSearchByTitle(c *gin.Context) {
 }
 
 func HandleQueryPCA(c *gin.Context) {
+	start := time.Now()
 	if cachedPCA == nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "PCA has not been initialized"})
 		return
@@ -324,22 +331,26 @@ func HandleQueryPCA(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to save uploaded file"})
 		return
 	}
-	indices, distances, err := cachedPCA.QueryImageFile(tempFile.Name(), topK)
+	indices, _, err := cachedPCA.QueryImageFile(tempFile.Name(), topK)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	matches := make([]PCAMatch, len(indices))
-	for i, idx := range indices {
+	
+	var results []Book
+	for _, idx := range indices {
 		filename := cachedMapping[idx]
-		matches[i] = PCAMatch{
-			Filename: filename,
-			ImageURL: fmt.Sprintf("%s/%s", defaultDataURL, filename),
-			Distance: distances[i],
+		// filename from PCA mapping is just the basename usually
+		if book, ok := coverToBook[filename]; ok {
+			results = append(results, book)
 		}
 	}
+	
+	duration := time.Since(start).Seconds()
+
 	c.JSON(http.StatusOK, gin.H{
-		"matches": matches,
+		"data":           results,
+		"execution_time": duration,
 	})
 }
 
@@ -407,3 +418,64 @@ func HandleQueryLSAByDocument(c *gin.Context) {
 		"error": "Query by document upload not yet implemented. Use GET /api/lsa/query?book_id=<id>",
 	})
 }
+
+// HandleSearchByDocument 
+func HandleSearchByDocument(c *gin.Context) {
+	start := time.Now()
+	if cachedLSA == nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "LSA has not been initialized"})
+		return
+	}
+
+	fileHeader, err := c.FormFile("document")
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "missing document file"})
+		return
+	}
+
+	file, err := fileHeader.Open()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to open uploaded file"})
+		return
+	}
+	defer file.Close()
+
+	// Read file content
+	buf := new(strings.Builder)
+	_, err = io.Copy(buf, file)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to read uploaded file"})
+		return
+	}
+	content := buf.String()
+
+	// Query LSA
+	indices, _, err := cachedLSA.FindSimilarDocumentsByContent(content, defaultTopK)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	// Map indices to Books
+	var results []Book
+	for _, idx := range indices {
+		if idx < len(cachedLSA.Data.Documents) {
+			doc := cachedLSA.Data.Documents[idx]
+			// Find book in Books slice
+			for _, b := range Books {
+				if b.ID == doc.ID {
+					results = append(results, b)
+					break
+				}
+			}
+		}
+	}
+
+	duration := time.Since(start).Seconds()
+
+	c.JSON(http.StatusOK, gin.H{
+		"data":           results,
+		"execution_time": duration,
+	})
+} 
+
