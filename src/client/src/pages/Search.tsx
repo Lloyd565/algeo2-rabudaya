@@ -74,7 +74,7 @@ const SearchPage: React.FC = () => {
     setError(null);
     try {
       const response = await searchByTitle(titleQuery);
-      setResults(response.data);
+      setResults(response.data || []);
       setPcaResults([]);
       setExecutionTime(response.execution_time);
     } catch (err) {
@@ -95,7 +95,7 @@ const SearchPage: React.FC = () => {
       // Resize image to 200x300 before sending
       const resizedImage = await resizeImage(selectedImage);
       const response = await searchSimilarImages(resizedImage, 20);
-      setPcaResults(response.matches);
+      setPcaResults(response.matches || []);
       setResults([]);
       setExecutionTime(null);
     } catch (err) {
@@ -114,7 +114,7 @@ const SearchPage: React.FC = () => {
     setError(null);
     try {
       const response = await searchByDocument(selectedDocument);
-      setResults(response.data);
+      setResults(response.data || []);
       setPcaResults([]);
       setExecutionTime(response.execution_time);
     } catch (err) {
@@ -211,9 +211,17 @@ const SearchPage: React.FC = () => {
       {loading && <LoadingSpinner />}
       {error && <ErrorMessage message={error} />}
 
-      {!loading && !error && executionTime !== null && (
+      {!loading && !error && typeof executionTime === 'number' && (
         <div className="search-meta">
-          <p>Found {results.length} results in {executionTime.toFixed(4)} seconds.</p>
+          <p>Found {activeTab === 'image' ? pcaResults.length : results.length} results in {executionTime.toFixed(4)} seconds.</p>
+        </div>
+      )}
+
+      {!loading && !error && typeof executionTime === 'number' && 
+       ((activeTab !== 'image' && results.length === 0) || 
+        (activeTab === 'image' && pcaResults.length === 0)) && (
+        <div className="no-results">
+          <p>No results found. Try adjusting your search criteria.</p>
         </div>
       )}
 
