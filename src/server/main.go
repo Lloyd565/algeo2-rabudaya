@@ -9,6 +9,9 @@ import (
 	"path/filepath"
 	"sort"
 	"strconv"
+	"time"
+
+	"strings"
 
 	"eigen-pustaka/lsa"
 	"eigen-pustaka/pca"
@@ -57,7 +60,7 @@ var (
 	cachedMapping  []string
 	cachedLSA      *lsa.LSAModel
 	bookIDToIndex  map[string]int // Maps book ID to LSA document index
-	defaultDataURL = "/api/data/covers"
+	defaultDataURL = "http://localhost:8080/api/data/covers"
 )
 
 // error handling
@@ -75,6 +78,7 @@ func main() {
 
 	r.GET("/api/books", HandleGetBooks)
 	r.GET("/api/books/:id", HandleGetBook)
+	r.GET("/api/search/title", HandleSearchByTitle)
 	r.POST("/api/pca", HandleQueryPCA)
 	r.GET("/api/lsa/query", HandleQueryLSAByID)
 	r.POST("/api/lsa/document", HandleQueryLSAByDocument)
@@ -229,14 +233,66 @@ func HandleGetBook(c *gin.Context) {
 	id := c.Param("id")
 	for _, b := range Books {
 		if b.ID == id {
+			recommendations := []Book{}
+			if cachedLSA != nil {
+				if docIdx, exists := bookIDToIndex[id]; exists {
+					indices, _, err := cachedLSA.FindSimilarDocuments(docIdx, 6) 
+					if err == nil {
+						for _, idx := range indices {
+							if idx < len(cachedLSA.Data.Documents) {
+								doc := cachedLSA.Data.Documents[idx]
+								// Skip if same book
+								if doc.ID == id {
+									continue
+								}
+								for _, existingBook := range Books {
+									if existingBook.ID == doc.ID {
+										recommendations = append(recommendations, existingBook)
+										break
+									}
+								}
+							}
+						}
+					} else {
+						fmt.Println("Error finding similar documents:", err)
+					}
+				}
+			}
+
 			c.JSON(http.StatusOK, gin.H{
 				"book":            b,
-				"recommendations": []Book{},
+				"recommendations": recommendations,
 			})
 			return
 		}
 	}
 	c.JSON(http.StatusNotFound, gin.H{"error": "Book not found"})
+}
+
+// HandleSearchByTitle searches books by title
+func HandleSearchByTitle(c *gin.Context) {
+	start := time.Now()
+	query := c.Query("q")
+	if query == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "missing query parameter"})
+		return
+	}
+
+	queryLower := strings.ToLower(query)
+	var results []Book
+
+	for _, b := range Books {
+		if strings.Contains(strings.ToLower(b.Title), queryLower) {
+			results = append(results, b)
+		}
+	}
+
+	duration := time.Since(start).Seconds()
+
+	c.JSON(http.StatusOK, gin.H{
+		"data":           results,
+		"execution_time": duration,
+	})
 }
 
 func HandleQueryPCA(c *gin.Context) {
