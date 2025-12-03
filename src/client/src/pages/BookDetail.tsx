@@ -64,13 +64,6 @@ const BookDetail: React.FC = () => {
 
           <div className="book-info-section">
             <h1 className="book-detail-title">{book.title}</h1>
-            
-            <div className="book-meta">
-              <div className="meta-item">
-                <User size={18} />
-                <span>{book.author || "Unknown Author"}</span>
-              </div>
-            </div>
 
             {book.synopsis && (
               <div className="book-synopsis">
