@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { searchByTitle, searchByDocument, searchSimilarImages } from '../services/api';
-import type { Book, PCAMatch } from '../types';
+import type { Book } from '../types';
 import BookCard from '../components/BookCard';
 import LoadingSpinner from '../components/LoadingSpinner';
 import ErrorMessage from '../components/ErrorMessage';
@@ -12,7 +12,6 @@ type SearchTab = 'title' | 'image' | 'document';
 const SearchPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<SearchTab>('title');
   const [results, setResults] = useState<Book[]>([]);
-  const [pcaResults, setPcaResults] = useState<PCAMatch[]>([]);
   const [executionTime, setExecutionTime] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -75,7 +74,6 @@ const SearchPage: React.FC = () => {
     try {
       const response = await searchByTitle(titleQuery);
       setResults(response.data || []);
-      setPcaResults([]);
       setExecutionTime(response.execution_time);
     } catch (err) {
       setError('Search failed. Please try again.');
@@ -95,9 +93,8 @@ const SearchPage: React.FC = () => {
       // Resize image to 200x300 before sending
       const resizedImage = await resizeImage(selectedImage);
       const response = await searchSimilarImages(resizedImage, 20);
-      setPcaResults(response.matches || []);
-      setResults([]);
-      setExecutionTime(null);
+      setResults(response.data || []);
+      setExecutionTime(response.execution_time);
     } catch (err) {
       setError('Image search failed. Please try again.');
       console.error(err);
@@ -115,7 +112,6 @@ const SearchPage: React.FC = () => {
     try {
       const response = await searchByDocument(selectedDocument);
       setResults(response.data || []);
-      setPcaResults([]);
       setExecutionTime(response.execution_time);
     } catch (err) {
       setError('Document search failed. Please try again.');
@@ -179,7 +175,7 @@ const SearchPage: React.FC = () => {
                 hidden
               />
             </div>
-            <p className="helper-text">Upload an image to find the 20 closest matches.</p>
+            <p className="helper-text">Upload an image to find the 5 closest matches.</p>
             <button type="submit" className="btn btn-primary" disabled={!selectedImage}>
               Search by Image
             </button>
@@ -213,36 +209,20 @@ const SearchPage: React.FC = () => {
 
       {!loading && !error && typeof executionTime === 'number' && (
         <div className="search-meta">
-          <p>Found {activeTab === 'image' ? pcaResults.length : results.length} results in {executionTime.toFixed(4)} seconds.</p>
+          <p>Found {results.length} results in {executionTime.toFixed(4)} seconds.</p>
         </div>
       )}
 
-      {!loading && !error && typeof executionTime === 'number' && 
-       ((activeTab !== 'image' && results.length === 0) || 
-        (activeTab === 'image' && pcaResults.length === 0)) && (
+      {!loading && !error && typeof executionTime === 'number' && results.length === 0 && (
         <div className="no-results">
           <p>No results found. Try adjusting your search criteria.</p>
         </div>
       )}
 
-      {!loading && !error && activeTab !== 'image' && results.length > 0 && (
+      {!loading && !error && results.length > 0 && (
         <div className="book-grid">
           {results.map((book) => (
             <BookCard key={book.id} book={book} />
-          ))}
-        </div>
-      )}
-
-      {!loading && !error && activeTab === 'image' && pcaResults.length > 0 && (
-        <div className="book-grid">
-          {pcaResults.map((match) => (
-            <div key={match.filename} className="book-card">
-              <img src={match.image_url} alt={match.filename} className="book-cover" />
-              <div className="book-info">
-                <h3>{match.filename}</h3>
-                <p>Distance: {match.distance.toFixed(4)}</p>
-              </div>
-            </div>
           ))}
         </div>
       )}

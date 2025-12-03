@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { Book, BookDetailResponse, PaginatedResponse, SearchResponse, PCAMatch, LSAMatch, LSAResponse } from '../types';
+import type { Book, BookDetailResponse, PaginatedResponse, SearchResponse, PCAMatch, LSAResponse } from '../types';
 
 const API_URL = 'http://localhost:8080/api';
 
@@ -51,7 +51,7 @@ export interface PCAResponse {
   matches: PCAMatch[];
 }
 
-export const searchSimilarImages = async (image: File, topK: number = 20): Promise<PCAResponse> => {
+export const searchSimilarImages = async (image: File, topK: number = 20): Promise<SearchResponse<Book>> => {
   const formData = new FormData();
   formData.append('image', image);
   formData.append('top_k', topK.toString());
