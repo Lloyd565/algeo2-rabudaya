@@ -27,7 +27,7 @@
   letter-spacing: -0.03em;
   color: var(--text-color);
   margin: 0;
-  background: linear-gradient(to bottom right, #fff, #a5a5a5);
+  background: var(--gradient-text);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;

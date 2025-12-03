@@ -90,12 +90,12 @@
   cursor: pointer;
   transition: all 0.3s;
   color: var(--text-muted);
-  background: rgba(255, 255, 255, 0.5);
+  background: var(--card-bg);
 }
 
 .file-label:hover {
-  border-color: var(--primary);
-  background: rgba(99, 102, 241, 0.05);
+  border-color: var(--accent);
+  background: var(--glass-bg);
   transform: scale(1.01);
 }
 
@@ -105,7 +105,7 @@
   gap: 1rem;
   margin-top: 1rem;
   padding: 1rem;
-  background: rgba(255, 255, 255, 0.5);
+  background: var(--card-bg);
   border-radius: var(--radius-md);
 }
 
