@@ -5,7 +5,7 @@ import type { Book } from '../types';
 import BookRow from '../components/BookRow';
 import LoadingSpinner from '../components/LoadingSpinner';
 import ErrorMessage from '../components/ErrorMessage';
-import { ArrowLeft, BookOpen, User } from 'lucide-react';
+import { ArrowLeft, BookOpen } from 'lucide-react';
 import '../styles/BookDetail.css';
 
 const BookDetail: React.FC = () => {

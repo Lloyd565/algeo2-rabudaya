@@ -1,7 +1,7 @@
 package main
 
 import (
-	"eigen-pustaka/lsa"
+	"eigen-pustaka/LSA"
 	"flag"
 	"fmt"
 	"log"

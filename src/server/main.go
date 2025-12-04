@@ -14,8 +14,8 @@ import (
 	"strings"
 	"io"
 
-	"eigen-pustaka/lsa"
-	"eigen-pustaka/pca"
+	"eigen-pustaka/LSA"
+	"eigen-pustaka/PCA"
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
@@ -50,7 +50,7 @@ type LSAMatch struct {
 }
 
 var (
-	DataDir        = "../../data"
+	DataDir        = getDataDir()
 	defaultImgDir  = filepath.Join(DataDir, "covers")
 	defaultPCAOut  = filepath.Join(DataDir, "pca_cache", "pca_results")
 	defaultLSAOut  = filepath.Join(DataDir, "lsa_cache", "lsa_results.json")

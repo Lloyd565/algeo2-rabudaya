@@ -1,7 +1,7 @@
 package main
 
 import (
-	"eigen-pustaka/pca"
+	"eigen-pustaka/PCA"
 	"fmt"
 	"os"
 )
