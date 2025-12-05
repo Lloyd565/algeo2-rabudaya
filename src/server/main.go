@@ -54,7 +54,7 @@ var (
 	defaultImgDir  = filepath.Join(DataDir, "covers")
 	defaultPCAOut  = filepath.Join(DataDir, "pca_cache", "pca_results")
 	defaultLSAOut  = filepath.Join(DataDir, "lsa_cache", "lsa_results.json")
-	defaultK       = 100
+	defaultK       = 50
 	defaultTopK    = 5
 	Books          []Book
 	cachedPCA      *pca.PCAResult
@@ -62,7 +62,7 @@ var (
 	cachedLSA      *lsa.LSAModel
 	bookIDToIndex  map[string]int // Maps book ID to LSA document index
 	coverToBook    map[string]Book // Maps cover filename to Book
-	defaultDataURL = "http://103.179.56.132:8080/api/data/covers"
+	defaultDataURL = "http://localhost:8080/api/data/covers"
 )
 
 // error handling
@@ -180,8 +180,8 @@ func loadData() {
 		book := Book{
 			ID:    id,
 			Title: entry.Title,
-			Cover: "http://103.179.56.132:8080/api/data/" + entry.Cover,
-			Txt:   "http://103.179.56.132:8080/api/data/" + entry.Txt,
+			Cover: "http://localhost:8080/api/data/" + entry.Cover,
+			Txt:   "http://localhost:8080/api/data/" + entry.Txt,
 		}
 		Books = append(Books, book)
 		coverToBook[filepath.Base(entry.Cover)] = book
@@ -396,7 +396,7 @@ func HandleQueryLSAByID(c *gin.Context) {
 			matches[i] = LSAMatch{
 				BookID:     doc.ID,
 				Title:      doc.Title,
-				Cover:      "http://103.179.56.132:8080/api/data/" + doc.Cover,
+				Cover:      "http://localhost:8080/api/data/" + doc.Cover,
 				Similarity: scores[i],
 			}
 		}

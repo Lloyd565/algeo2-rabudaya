@@ -8,8 +8,7 @@ import type {
   LSAResponse,
 } from "../types";
 
-const API_URL =
-  import.meta.env.VITE_API_URL || "http://103.179.56.132:8080/api";
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080/api";
 
 const api = axios.create({
   baseURL: API_URL,
