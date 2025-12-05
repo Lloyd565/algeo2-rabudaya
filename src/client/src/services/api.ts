@@ -1,7 +1,7 @@
 import axios from 'axios';
-import type { Book, BookDetailResponse, PaginatedResponse, SearchResponse } from '../types';
+import type { Book, BookDetailResponse, PaginatedResponse, SearchResponse, PCAMatch, LSAResponse } from '../types';
 
-const API_URL = 'http://localhost:8080/api';
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
 
 const api = axios.create({
   baseURL: API_URL,
@@ -40,6 +40,41 @@ export const searchByDocument = async (document: File): Promise<SearchResponse<B
   formData.append('document', document);
 
   const response = await api.post('/search/document', formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  });
+  return response.data;
+};
+
+export interface PCAResponse {
+  matches: PCAMatch[];
+}
+
+export const searchSimilarImages = async (image: File, topK: number = 20): Promise<SearchResponse<Book>> => {
+  const formData = new FormData();
+  formData.append('image', image);
+  formData.append('top_k', topK.toString());
+
+  const response = await api.post('/pca', formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  });
+  return response.data;
+};
+
+export const queryLSAByBookID = async (bookId: string, topK: number = 20): Promise<LSAResponse> => {
+  const response = await api.get(`/lsa/query?book_id=${bookId}&top_k=${topK}`);
+  return response.data;
+};
+
+export const queryLSAByDocument = async (document: File, topK: number = 20): Promise<LSAResponse> => {
+  const formData = new FormData();
+  formData.append('document', document);
+  formData.append('top_k', topK.toString());
+
+  const response = await api.post('/lsa/document', formData, {
     headers: {
       'Content-Type': 'multipart/form-data',
     },

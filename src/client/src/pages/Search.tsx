@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { searchByTitle, searchByImage, searchByDocument } from '../services/api';
+import { searchByTitle, searchByDocument, searchSimilarImages } from '../services/api';
 import type { Book } from '../types';
 import BookCard from '../components/BookCard';
 import LoadingSpinner from '../components/LoadingSpinner';
@@ -21,10 +21,49 @@ const SearchPage: React.FC = () => {
 
   // Image Search State
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
-  const [threshold, setThreshold] = useState(0.5);
 
   // Document Search State
   const [selectedDocument, setSelectedDocument] = useState<File | null>(null);
+
+  // Resize image to 200x300
+  const resizeImage = (file: File): Promise<File> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = document.createElement('img');
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = 200;
+          canvas.height = 300;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            reject(new Error('Could not get canvas context'));
+            return;
+          }
+          
+          // Draw image resized to 200x300
+          ctx.drawImage(img, 0, 0, 200, 300);
+          
+          // Convert canvas to blob, then to file
+          canvas.toBlob((blob) => {
+            if (!blob) {
+              reject(new Error('Could not create blob'));
+              return;
+            }
+            const resizedFile = new File([blob], file.name, {
+              type: file.type || 'image/jpeg',
+              lastModified: Date.now(),
+            });
+            resolve(resizedFile);
+          }, file.type || 'image/jpeg', 0.9);
+        };
+        img.onerror = () => reject(new Error('Failed to load image'));
+        img.src = e.target?.result as string;
+      };
+      reader.onerror = () => reject(new Error('Failed to read file'));
+      reader.readAsDataURL(file);
+    });
+  };
 
   const handleTitleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -34,7 +73,7 @@ const SearchPage: React.FC = () => {
     setError(null);
     try {
       const response = await searchByTitle(titleQuery);
-      setResults(response.data);
+      setResults(response.data || []);
       setExecutionTime(response.execution_time);
     } catch (err) {
       setError('Search failed. Please try again.');
@@ -51,8 +90,10 @@ const SearchPage: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await searchByImage(selectedImage, threshold);
-      setResults(response.data);
+      // Resize image to 200x300 before sending
+      const resizedImage = await resizeImage(selectedImage);
+      const response = await searchSimilarImages(resizedImage, 20);
+      setResults(response.data || []);
       setExecutionTime(response.execution_time);
     } catch (err) {
       setError('Image search failed. Please try again.');
@@ -70,7 +111,7 @@ const SearchPage: React.FC = () => {
     setError(null);
     try {
       const response = await searchByDocument(selectedDocument);
-      setResults(response.data);
+      setResults(response.data || []);
       setExecutionTime(response.execution_time);
     } catch (err) {
       setError('Document search failed. Please try again.');
@@ -134,20 +175,7 @@ const SearchPage: React.FC = () => {
                 hidden
               />
             </div>
-            
-            <div className="slider-container">
-              <label>Similarity Threshold: {threshold}</label>
-              <input
-                type="range"
-                min="0"
-                max="1"
-                step="0.05"
-                value={threshold}
-                onChange={(e) => setThreshold(parseFloat(e.target.value))}
-                className="slider"
-              />
-            </div>
-
+            <p className="helper-text">Upload an image to find the 5 closest matches.</p>
             <button type="submit" className="btn btn-primary" disabled={!selectedImage}>
               Search by Image
             </button>
@@ -179,9 +207,15 @@ const SearchPage: React.FC = () => {
       {loading && <LoadingSpinner />}
       {error && <ErrorMessage message={error} />}
 
-      {!loading && !error && executionTime !== null && (
+      {!loading && !error && typeof executionTime === 'number' && (
         <div className="search-meta">
           <p>Found {results.length} results in {executionTime.toFixed(4)} seconds.</p>
+        </div>
+      )}
+
+      {!loading && !error && typeof executionTime === 'number' && results.length === 0 && (
+        <div className="no-results">
+          <p>No results found. Try adjusting your search criteria.</p>
         </div>
       )}
 

@@ -1,14 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { getBookDetail } from '../services/api';
 import type { Book } from '../types';
-import BookCard from '../components/BookCard';
+import BookRow from '../components/BookRow';
 import LoadingSpinner from '../components/LoadingSpinner';
 import ErrorMessage from '../components/ErrorMessage';
+import { ArrowLeft, BookOpen } from 'lucide-react';
 import '../styles/BookDetail.css';
 
 const BookDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const [book, setBook] = useState<Book | null>(null);
   const [recommendations, setRecommendations] = useState<Book[]>([]);
   const [loading, setLoading] = useState(true);
@@ -21,7 +23,6 @@ const BookDetail: React.FC = () => {
       setLoading(true);
       setError(null);
       try {
-
         const response = await getBookDetail(id);
         setBook(response.book);
         setRecommendations(response.recommendations);
@@ -41,40 +42,53 @@ const BookDetail: React.FC = () => {
   if (!book) return <ErrorMessage message="Book not found." />;
 
   return (
-    <div className="container book-detail-page">
-      <div className="book-detail-header">
-        <div className="book-cover-container">
-          <img src={book.cover} alt={book.title} className="book-detail-cover" />
-        </div>
-        <div className="book-info">
-          <h1 className="book-detail-title">{book.title}</h1>
-          <p className="book-detail-author">by {book.author || "Unknown Author"}</p>
-          {book.synopsis && (
-            <div className="book-synopsis">
-              <h3>Synopsis</h3>
-              <p>{book.synopsis}</p>
-            </div>
-          )}
-          {book.txt && (
-             <div className="book-actions">
-               <Link to={`/read/${book.id}`} className="btn btn-primary">
-                 Read Book
-               </Link>
-             </div>
-          )}
-        </div>
-      </div>
+    <div className="book-detail-page">
+      {/* Backdrop Image */}
+      <div 
+        className="book-backdrop" 
+        style={{ backgroundImage: `url(${book.cover})` }} 
+      />
+      <div className="book-backdrop-overlay" />
 
-      {recommendations.length > 0 && (
-        <div className="recommendations-section">
-          <h2>Recommended Books</h2>
-          <div className="book-grid">
-            {recommendations.map((recBook) => (
-              <BookCard key={recBook.id} book={recBook} />
-            ))}
+      <div className="container relative z-10">
+        <button onClick={() => navigate(-1)} className="back-button">
+          <ArrowLeft size={20} /> Back
+        </button>
+
+        <div className="book-detail-content">
+          <div className="book-cover-section">
+            <div className="book-cover-wrapper">
+              <img src={book.cover} alt={book.title} className="book-detail-cover" />
+            </div>
+          </div>
+
+          <div className="book-info-section">
+            <h1 className="book-detail-title">{book.title}</h1>
+
+            {book.synopsis && (
+              <div className="book-synopsis">
+                <h3>Synopsis</h3>
+                <p>{book.synopsis}</p>
+              </div>
+            )}
+
+            <div className="book-actions">
+              {book.txt && (
+                <Link to={`/read/${book.id}`} className="btn btn-primary btn-lg btn-read">
+                  <BookOpen size={20} />
+                  Start Reading
+                </Link>
+              )}
+            </div>
           </div>
         </div>
-      )}
+
+        {recommendations.length > 0 && (
+          <div className="recommendations-section">
+            <BookRow title="You Might Also Like" books={recommendations} />
+          </div>
+        )}
+      </div>
     </div>
   );
 };

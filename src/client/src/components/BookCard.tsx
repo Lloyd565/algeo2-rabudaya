@@ -23,7 +23,6 @@ const BookCard: React.FC<BookCardProps> = ({ book }) => {
       </div>
       <div className="book-card-content">
         <h3 className="book-card-title" title={book.title}>{book.title}</h3>
-        <p className="book-card-author">{book.author || "Unknown Author"}</p>
       </div>
     </Link>
   );

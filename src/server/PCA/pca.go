@@ -1,6 +1,7 @@
 package pca
 
 import (
+	"eigen-pustaka/utils"
 	"encoding/gob"
 	"encoding/json"
 	"fmt"
@@ -89,8 +90,22 @@ func CalculateMean(vectors []*mat.VecDense) *mat.VecDense {
 func NormalizeVectors(vectors []*mat.VecDense, mean *mat.VecDense) []*mat.VecDense {
 	normalized := make([]*mat.VecDense, len(vectors))
 	for i, vec := range vectors {
-		normalized[i] = mat.NewVecDense(vec.Len(), nil)
-		normalized[i].SubVec(vec, mean)
+		n := vec.Len()
+		out := mat.NewVecDense(n, nil)
+		var sq float64
+		for j := 0; j < n; j++ {
+			diff := vec.AtVec(j) - mean.AtVec(j)
+			sq += diff * diff
+		}
+		stdVal := math.Sqrt(sq / float64(n))
+		if stdVal < 1e-12 {
+			stdVal = 1e-12
+		}
+		// Normalisasi: (x - mean[j]) / std
+		for j := 0; j < n; j++ {
+			out.SetVec(j, (vec.AtVec(j)-mean.AtVec(j))/stdVal)
+		}
+		normalized[i] = out
 	}
 	return normalized
 }
@@ -112,7 +127,7 @@ func ProcPCA(vectors []*mat.VecDense, k int, height, width int) (*PCAResult, err
 		X.SetCol(i, normalized[i].RawVector().Data)
 	}
 	// 4. SVD
-	U, singularVals, _ := SVD(X)
+	U, singularVals, _ := utils.SVD(X)
 	// 5. Pilih k principal components teratas (kolom-kolom dari U)
 	if k <= 0 {
 		k = int(math.Min(100.0, math.Min(float64(dim), float64(N))))
@@ -225,9 +240,26 @@ func (pca *PCAResult) QueryImageFile(queryImagePath string, topK int) ([]int, []
 	return indices, distances, nil
 }
 
+func NormalizeSingleVector(vec *mat.VecDense, mean *mat.VecDense) *mat.VecDense {
+	n := vec.Len()
+	out := mat.NewVecDense(n, nil)
+	var sq float64
+	for j := 0; j < n; j++ {
+		diff := vec.AtVec(j) - mean.AtVec(j)
+		sq += diff * diff
+	}
+	stdVal := math.Sqrt(sq / float64(n))
+	if stdVal < 1e-12 {
+		stdVal = 1e-12
+	}
+	for j := 0; j < n; j++ {
+		out.SetVec(j, (vec.AtVec(j)-mean.AtVec(j))/stdVal)
+	}
+	return out
+}
+
 func (pca *PCAResult) QueryImage(queryVector *mat.VecDense, topK int) ([]int, []float64) {
-	normalizedQuery := mat.NewVecDense(queryVector.Len(), nil)
-	normalizedQuery.SubVec(queryVector, pca.Mean)
+	normalizedQuery := NormalizeSingleVector(queryVector, pca.Mean)
 	UkT := pca.Uk.T()
 	var cq mat.VecDense
 	cq.MulVec(UkT, normalizedQuery)
@@ -397,7 +429,7 @@ func ProcessImageDataset(dirPath string, k int, outputFile string) error {
 	if err != nil {
 		return fmt.Errorf("error loading dataset: %v", err)
 	}
-	fmt.Printf("✓ Loaded %d images (%d x %d pixels each)\n", len(vectors), height, width)
+	fmt.Printf("Loaded %d images (%d x %d pixels each)\n", len(vectors), height, width)
 	fmt.Println()
 	if k <= 0 {
 		k = int(math.Min(100.0, math.Min(float64(height*width), float64(len(vectors)))))

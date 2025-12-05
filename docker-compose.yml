@@ -1,0 +1,24 @@
+services:
+  server:
+    build:
+      context: ./src/server
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./data:/app/data
+    environment:
+      - DATA_DIR=/app/data
+    restart: always
+
+  client:
+    build:
+      context: ./src/client
+      dockerfile: Dockerfile
+      args:
+        - VITE_API_URL=http://localhost:8080/api
+    ports:
+      - "3000:80"
+    depends_on:
+      - server
+    restart: always

@@ -53,7 +53,6 @@ const Reader: React.FC = () => {
           <ArrowLeft size={20} /> Back to Details
         </Link>
         <h1 className="reader-title">{book.title}</h1>
-        <p className="reader-author">by {book.author || "Unknown Author"}</p>
       </div>
       
       <div className="reader-content">

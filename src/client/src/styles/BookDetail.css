@@ -1,130 +1,243 @@
 .book-detail-page {
-  padding-top: 2rem;
-  padding-bottom: 6rem;
-}
-
-.book-detail-header {
-  display: flex;
-  gap: 4rem;
-  margin-bottom: 4rem;
-  animation: slideUp 0.6s ease-out;
-}
-
-.book-cover-container {
-  flex-shrink: 0;
-  width: 300px;
   position: relative;
+  min-height: 100vh;
+  padding-bottom: 6rem;
+  overflow-x: hidden;
+}
+
+/* Backdrop Styles */
+.book-backdrop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 70vh;
+  background-size: cover;
+  background-position: center;
+  filter: blur(80px) brightness(0.4);
+  z-index: 0;
+  mask-image: linear-gradient(to bottom, black 0%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 100%);
+}
+
+.book-backdrop-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 70vh;
+  background: linear-gradient(to bottom, rgba(0,0,0,0.2) 0%, var(--bg-color) 100%);
+  z-index: 1;
+}
+
+/* ... (unchanged) ... */
+
+/* Actions */
+.book-actions {
+  display: flex;
+  gap: 1rem;
+}
+
+.btn-read {
+  padding: 1rem 2rem;
+  font-size: 1.1rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  box-shadow: var(--shadow-glow);
+}
+
+.btn-read:hover {
+  box-shadow: 0 0 30px rgba(59, 130, 246, 0.4);
+  transform: translateY(-2px);
+}
+
+.relative {
+  position: relative;
+}
+
+.z-10 {
+  z-index: 10;
+}
+
+/* Back Button */
+.back-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--text-muted);
+  padding: 0.75rem 1.25rem;
+  border-radius: 2rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  backdrop-filter: blur(10px);
+  margin-top: 2rem;
+  margin-bottom: 3rem;
+}
+
+.back-button:hover {
+  background: rgba(255, 255, 255, 0.2);
+  color: var(--text-color);
+  transform: translateX(-4px);
+}
+
+/* Content Layout */
+.book-detail-content {
+  display: grid;
+  grid-template-columns: 350px 1fr;
+  gap: 4rem;
+  margin-bottom: 6rem;
+  align-items: start;
+}
+
+/* Cover Section */
+.book-cover-section {
+  position: sticky;
+  top: 2rem;
+}
+
+.book-cover-wrapper {
+  position: relative;
+  border-radius: var(--radius-lg);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+  transition: transform 0.3s ease;
+}
+
+.book-cover-wrapper:hover {
+  transform: translateY(-8px);
 }
 
 .book-detail-cover {
   width: 100%;
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-lg);
-  transform: rotate(-2deg);
-  transition: transform 0.3s;
+  height: auto;
+  border-radius: var(--radius-lg);
+  display: block;
 }
 
-.book-detail-cover:hover {
-  transform: rotate(0) scale(1.02);
-}
-
-.book-info {
-  flex-grow: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+/* Info Section */
+.book-info-section {
+  padding-top: 1rem;
+  animation: slideUp 0.6s ease-out;
 }
 
 .book-detail-title {
-  font-size: 3.5rem;
+  font-size: 4rem;
   font-weight: 800;
-  margin: 0 0 1rem 0;
-  background: var(--gradient-text);
+  line-height: 1.1;
+  margin-bottom: 1.5rem;
+  background: linear-gradient(to right, #fff, #a1a1aa);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  line-height: 1.1;
+  letter-spacing: -0.02em;
 }
 
-.book-detail-author {
-  font-size: 1.5rem;
+.book-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2rem;
+  margin-bottom: 3rem;
+  padding-bottom: 2rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.meta-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
   color: var(--text-muted);
-  margin: 0 0 2rem 0;
-  font-weight: 500;
+  font-size: 1.1rem;
 }
 
+.meta-item svg {
+  color: var(--primary);
+}
+
+/* Synopsis */
 .book-synopsis {
-  background: var(--glass-bg);
-  padding: 2rem;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--glass-border);
+  margin-bottom: 3rem;
 }
 
 .book-synopsis h3 {
-  font-size: 1.25rem;
-  margin-bottom: 1rem;
-  color: var(--primary);
+  font-size: 1.1rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
+  color: var(--text-muted);
+  margin-bottom: 1rem;
+  font-weight: 600;
 }
 
 .book-synopsis p {
+  font-size: 1.15rem;
   line-height: 1.8;
   color: var(--text-color);
+  opacity: 0.9;
+}
+
+/* Actions */
+.book-actions {
+  display: flex;
+  gap: 1rem;
+}
+
+.btn-read {
+  padding: 1rem 2rem;
   font-size: 1.1rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  box-shadow: 0 0 20px rgba(var(--primary-rgb), 0.3);
 }
 
-.book-content-section {
-  margin-bottom: 4rem;
-  padding: 3rem;
-  background: var(--card-bg);
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border-color);
-  box-shadow: var(--shadow-md);
-  animation: fadeIn 1s ease-out;
+.btn-read:hover {
+  box-shadow: 0 0 30px rgba(var(--primary-rgb), 0.5);
+  transform: translateY(-2px);
 }
 
-.book-content-section h2 {
-  margin-top: 0;
-  margin-bottom: 2rem;
-  font-size: 2rem;
-  color: var(--text-color);
-  text-align: center;
-}
-
-.book-content {
-  line-height: 2;
-  font-size: 1.1rem;
-  color: var(--text-color);
-  white-space: pre-wrap;
-  max-width: 800px;
-  margin: 0 auto;
-  font-family: 'Georgia', serif;
+/* Recommendations */
+.recommendations-section {
+  margin-top: 4rem;
+  padding-top: 4rem;
+  border-top: 1px solid var(--border-color);
 }
 
 .recommendations-section h2 {
   font-size: 2rem;
-  margin-bottom: 2rem;
-  text-align: center;
-  background: var(--gradient-text);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  margin-bottom: 2.5rem;
+  font-weight: 700;
 }
 
+/* Responsive */
 @media (max-width: 900px) {
-  .book-detail-header {
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: 2rem;
+  .book-detail-content {
+    grid-template-columns: 1fr;
+    gap: 3rem;
   }
 
-  .book-cover-container {
-    width: 250px;
+  .book-cover-section {
+    position: static;
+    display: flex;
+    justify-content: center;
   }
-  
+
+  .book-cover-wrapper {
+    width: 280px;
+  }
+
   .book-detail-title {
     font-size: 2.5rem;
+    text-align: center;
+  }
+
+  .book-meta {
+    justify-content: center;
+  }
+
+  .book-actions {
+    justify-content: center;
   }
 }
