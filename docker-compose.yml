@@ -16,7 +16,7 @@ services:
       context: ./src/client
       dockerfile: Dockerfile
       args:
-        - VITE_API_URL=http://localhost:8080/api
+        - VITE_API_URL=http://103.179.56.132:8080/api
     ports:
       - "3000:80"
     depends_on:
