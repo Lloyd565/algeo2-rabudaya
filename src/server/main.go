@@ -54,7 +54,7 @@ var (
 	defaultImgDir  = filepath.Join(DataDir, "covers")
 	defaultPCAOut  = filepath.Join(DataDir, "pca_cache", "pca_results")
 	defaultLSAOut  = filepath.Join(DataDir, "lsa_cache", "lsa_results.json")
-	defaultK       = 50
+	defaultK       = 100
 	defaultTopK    = 5
 	Books          []Book
 	cachedPCA      *pca.PCAResult
