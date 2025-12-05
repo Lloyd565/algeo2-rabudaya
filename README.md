@@ -42,7 +42,7 @@ Navigate to the server directory and run the Go server:
 ```bash
 cd src/server
 go mod tidy
-go run main.go
+go run main.go utils.go
 ```
 
 The server will start on `http://localhost:8080` (or the port specified in your configuration).
